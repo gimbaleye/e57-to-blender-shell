@@ -41,3 +41,7 @@ __pycache__/
 venv/
 !images/bay-fit.png
 !images/lidar-to-blender.jpg
+!images/01-point-cloud.jpg
+!images/02-textured-scan.jpg
+!images/03-white-shell.jpg
+!images/04-renovation-concept.jpg

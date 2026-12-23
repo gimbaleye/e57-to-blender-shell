@@ -1,36 +1,74 @@
 # From an E57 point cloud to an editable Blender shell
 
-Move a doorway without rebuilding its wall. This walkthrough shows how we used a registered LiDAR scan to model an empty home in Blender, and how we found a missing ceiling detail by mapping the fit errors.
+**Can AI help turn a LiDAR scan into a Blender model you can edit?** We tested it on an empty home captured from **11 stations** with a [Realsee Galois M2](https://www.realsee.ai/pages/galois-m2). The registered E57 contained **1,987,983 color points**.
 
-**Start with [one wall in Blender](demo/README.md)** or **[sample your own E57](tools/README.md)**. These are two independent examples. A full home still needs a reviewed floor plan and decisions about what the scan shows.
+OpenAI Codex helped us write Python scripts to fit surfaces and check the results. We built separate walls, floors, ceilings and beams in Blender, with live Boolean cutters for doors and windows. Our team reviewed the floor plan and used panoramas to distinguish a beam from a wall and permanent fixtures from temporary equipment.
 
-![An illustrated blue point cloud transitions into the white Blender shell of the same room.](images/lidar-to-blender.jpg)
+**[Watch the 21-second video](https://cdn.shopify.com/videos/c/o/v/352eec6e917e4c3fbdf7f4007c036f89.mp4)** · [Run the Blender demo](demo/README.md) · [Sample your E57](tools/README.md) · [Read the workflow](#how-we-rebuilt-the-room)
 
-*The cover is an AI-generated illustration based on project frames. The ceiling maps below use measured project data.*
+> **What you can run here**
+>
+> One script samples a registered E57 into a PLY. The other fits a wall to synthetic points and creates a movable doorway. The examples run independently. Neither generates the complete home shown below.
 
-## Try it without a scanner
+[![AI illustration of a blue point cloud aligned with an editable Blender shell](images/lidar-to-blender.jpg)](https://cdn.shopify.com/videos/c/o/v/352eec6e917e4c3fbdf7f4007c036f89.mp4)
 
-From the repository root, run the following command with Blender on your PATH. On macOS you can use `/Applications/Blender.app/Contents/MacOS/Blender` in place of `blender`.
+*The cover is an AI illustration based on the project. The four frames below come directly from the video.*
+
+## The project in four frames
+
+<table>
+<tr>
+<td width="50%"><strong>Point cloud</strong> · 00:03.2<br>
+<a href="images/01-point-cloud.jpg"><img src="images/01-point-cloud.jpg" alt="Overhead view of the home as registered color points on a dark background"></a></td>
+<td width="50%"><strong>Textured scan</strong> · 00:06.8<br>
+<a href="images/02-textured-scan.jpg"><img src="images/02-textured-scan.jpg" alt="Textured scan of the unfinished hall looking toward the kitchen window"></a></td>
+</tr>
+<tr>
+<td width="50%"><strong>Editable white shell</strong> · 00:09.5<br>
+<a href="images/03-white-shell.jpg"><img src="images/03-white-shell.jpg" alt="Reconstructed hall with separate beams, straight wall faces and window openings"></a></td>
+<td width="50%"><strong>Renovation concept</strong> · 00:13.2<br>
+<a href="images/04-renovation-concept.jpg"><img src="images/04-renovation-concept.jpg" alt="Design proposal with oak flooring, sofa and kitchen island added to a copy of the shell"></a></td>
+</tr>
+</table>
+
+[Play the full video (MP4, 21 seconds)](https://cdn.shopify.com/videos/c/o/v/352eec6e917e4c3fbdf7f4007c036f89.mp4). Pause at **00:07.5** and follow the beam over the kitchen as the white model meets the scan. The furniture and lift shown later are design proposals.
+
+The film’s “1.7 M” refers to the **1,716,248 points selected for the [surface fit check](#5-check-the-evaluated-geometry)**. The 3.03 mm median describes the model’s fit to that same capture. Independent accuracy would require separate reference measurements.
+
+## Choose a starting point
+
+| Your goal | What you provide | What you get |
+| --- | --- | --- |
+| [Move a doorway in Blender](demo/README.md) | Blender with bundled NumPy | A new `.blend` with one wall, a live cutter and checks against synthetic points |
+| [View a real scan in Blender](tools/README.md) | Your own registered E57 and Python | A smaller PLY in the original coordinate frame |
+| [Plan a full reconstruction](PROMPTS.md) | A scan, visual references and a reviewed plan | Five example prompts with checkpoints for human review |
+
+The original property scans, panoramas, Blender files and project-specific reconstruction scripts remain private. The case study below explains how we used them.
+
+### Try it without a scanner
+
+From the repository root, run Blender in a fresh session. On macOS you can substitute `/Applications/Blender.app/Contents/MacOS/Blender` for `blender`.
 
 ```sh
 blender --background --factory-startup --python-exit-code 1 --python demo/fit_wall.py -- wall-example.blend
 ```
 
-Open `wall-example.blend`, select **Door cutter** and change **Location X** from 0.45 m to −1 m. The opening follows the cutter. The script fits an upright wall to synthetic points, checks the surface against held-out samples and tests the doorway with three rays. It uses a supplied door size and position.
+Open `wall-example.blend` and select **Door cutter**. Change **Location X** from 0.45 m to −1 m. The opening should follow the cutter. The demo uses a supplied door position and dimensions. It checks the wall against held-out points and casts three rays to check the opening, the adjacent wall and the header.
 
-## Choose a starting point
+### Try your own E57
 
-| Your goal | Guide | What you get |
-| --- | --- | --- |
-| Edit a doorway | [Blender demo](demo/README.md) | A wall with a live Boolean opening, generated in a new file |
-| Inspect a registered E57 | [Python sampler](tools/README.md) | A lightweight PLY in the original coordinate frame |
-| Plan a full reconstruction | [Five prompts and review steps](PROMPTS.md) | A workflow you can adapt with a coding assistant |
+Use a regular Python environment outside Blender. Replace `room.e57` with your source file and choose a new output filename.
+
+```sh
+python -m pip install -r tools/requirements.txt
+python tools/e57_to_ply.py room.e57 reference.ply --max-points 200000 --seed 42
+```
+
+Import `reference.ply` into Blender at unit scale. The sampler works from the file’s coordinates and stored poses. It does not register separate scans, detect walls or feed the synthetic doorway demo. See [input requirements and tests](tools/README.md) for supported fields and limits.
 
 ## What the scan revealed
 
-We captured the home from 11 stations with a [Realsee Galois M2](https://www.realsee.ai/pages/galois-m2). OpenAI Codex helped us write and revise Python scripts. Our team reviewed the floor plan, interpreted the openings and decided which discrepancies warranted a change. The original home scans, panoramas, Blender files and project-specific scripts remain private.
-
-The median distance for the ceiling over a glazed bay was only **2.93 mm**. We mapped the larger distances back onto the ceiling and saw an L running along both window heads. The scan showed a drop of roughly 150 mm.
+In the first model, the median distance for the ceiling above the bay windows was only **2.93 mm**. We mapped the larger distances back onto the ceiling and saw an L running along both window heads. The scan showed a drop of roughly 150 mm.
 
 ![Ceiling distance maps. The red L along the top and right edges largely disappears after adding the soffit.](images/bay-fit.png)
 
